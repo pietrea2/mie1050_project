@@ -76,17 +76,45 @@ int calculate_CMA(uint16_t *prev_ave, uint16_t new_val, uint16_t *count, uint16_
   return new_ave;
 }
 
-// Write a line to USB serial WITHOUT ever blocking.
-// On the Nano ESP32, Serial is native USB (TinyUSB CDC). If the PC stops
-// reading (monitor paused, text selected in a Windows terminal, PC busy) the
-// USB TX buffer fills and Serial.print() waits in a loop *forever* until there
-// is room. That is what freezes loop(). Here we just drop the line instead.
-// Returns true if the line was sent.
+// ---- Non-blocking USB serial output ----
+// On the Nano ESP32, Serial is native USB (TinyUSB CDC) with only a 64-byte
+// send buffer. Serial.print() on a longer line waits for the PC to drain it,
+// and waits *forever* if the PC stops reading (monitor paused, text selected
+// in a Windows terminal, PC busy), which freezes loop().
+// Instead, whole lines are queued here and serial_pump() sends as much as
+// fits right now, every loop(), without ever waiting.
+// Note: don't use `if (!Serial)` as a check on this board - it is only true
+// when the PC asserts both DTR and RTS, so it can be false while the monitor
+// is open and reading. availableForWrite() returns 0 when nobody is reading.
+static char   tx_buf[1024];
+static size_t tx_len = 0;   // bytes in the queue
+static size_t tx_pos = 0;   // bytes of the queue already sent
+
+// Send as much of the queue as fits right now. Call once per loop().
+void serial_pump()
+{
+  if (tx_pos >= tx_len) { tx_pos = tx_len = 0; return; }
+  int room = Serial.availableForWrite();      // 0 if the PC isn't reading
+  if (room <= 0) return;
+
+  size_t chunk = tx_len - tx_pos;
+  if (chunk > (size_t)room) chunk = (size_t)room;
+  tx_pos += Serial.write((const uint8_t *)(tx_buf + tx_pos), chunk);
+  if (tx_pos >= tx_len) tx_pos = tx_len = 0;
+}
+
+// Queue a whole line. Returns false (line dropped) if the queue is full.
 bool serial_write_nonblocking(const char *line, size_t len)
 {
-  if (!Serial) return false;                          // no monitor connected
-  if (Serial.availableForWrite() < (int)len) return false; // no room -> skip
-  Serial.write((const uint8_t *)line, len);
+  if (tx_pos > 0) {                            // shift unsent bytes to the front
+    memmove(tx_buf, tx_buf + tx_pos, tx_len - tx_pos);
+    tx_len -= tx_pos;
+    tx_pos = 0;
+  }
+  if (len > sizeof(tx_buf) - tx_len) return false;
+  memcpy(tx_buf + tx_len, line, len);
+  tx_len += len;
+  serial_pump();                               // start sending right away
   return true;
 }
 
@@ -114,6 +142,8 @@ void print_selected_data(
     } while (0)
   #define SEP() do { if (n > 0) APPEND(", "); } while (0)
 
+  if (print_timestamp) { SEP(); APPEND("%lu", timestamp); }
+
   if (print_quat)  for (int i = 0; i < 4; i++) { SEP(); APPEND("%.6f", quat[i]); }
   if (print_accel) for (int i = 0; i < 3; i++) { SEP(); APPEND("%.6f", acc[i]); }
   if (print_gyro)  for (int i = 0; i < 3; i++) { SEP(); APPEND("%.6f", gyr[i]); }
@@ -124,11 +154,9 @@ void print_selected_data(
   // Wheel Encoder: count, RPM, speed (m/s), distance (m)
   if (print_wheel) {
     SEP();
-    APPEND("%lu pulse count, %.2f rpm, %.3f m/s, %.4f distance",
-           (unsigned long)wheel_count, wheel_rpm, wheel_speed, wheel_dist);
+    //APPEND("%lu pulse count, %.2f rpm, %.3f m/s, %.4f distance", (unsigned long)wheel_count, wheel_rpm, wheel_speed, wheel_dist);
+    APPEND("%.2f rpm, %.3f m/s", wheel_rpm, wheel_speed);
   }
-
-  if (print_timestamp) { SEP(); APPEND("%lu", timestamp); }
 
   #undef SEP
   #undef APPEND

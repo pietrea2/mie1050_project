@@ -10,14 +10,14 @@ Set to false to let Jetson control the car
 Set to true to let remote controller control the car (for testing purposes)
 */
 bool use_remote_controller = true;
+bool print_timestamp = true;
 bool print_data = true;
 bool print_quat = false;
-bool print_accel = false;
-bool print_gyro = false;
+bool print_accel = true;
+bool print_gyro = true;
 bool print_magn = false;
 bool print_steer_throttle = false;
 bool print_wheel = true;
-bool print_timestamp = false;
 bool print_loop_time = false;
 
 unsigned long loop_time = 0;
@@ -64,7 +64,9 @@ void setup(){
   // Wait up to 3 s for the serial monitor, then carry on without it.
   // (while(!Serial){} would stop the car from ever starting without a PC.)
   unsigned long serial_wait_start = millis();
-  while (!Serial && millis() - serial_wait_start < 3000) { delay(10); }
+  // (availableForWrite() instead of `Serial`: on this board `Serial` can stay
+  //  false even with the monitor open - see ISR.cpp.)
+  while (!Serial.availableForWrite() && millis() - serial_wait_start < 3000) { delay(10); }
 
   // Tell us why the board last started. If you see anything other than
   // POWERON / SW (upload) here, the board crashed or browned out and rebooted.
@@ -144,6 +146,9 @@ void loop(){
     digitalWrite(LED_BUILTIN, heartbeat_state);
   }
 
+  // Send any queued serial output (a little each loop, never blocks)
+  serial_pump();
+
   // Only print at PRINT_PERIOD_MS, not every loop
   bool print_now = false;
   if( millis() - print_last_ms >= PRINT_PERIOD_MS ){
@@ -165,7 +170,6 @@ void loop(){
                         print_steer_throttle, cma_steer.new_ave, cma_throttle.new_ave,
                         print_wheel, wheelEncoderGetCount(), wheel_rpm, wheel_speed_mps, wheelEncoderGetDistance(),
                         print_timestamp, timestamp);
-    
   }
 
   if( print_loop_time && print_now ){
