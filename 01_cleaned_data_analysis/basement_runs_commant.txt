@@ -1,0 +1,1 @@
+python terrain_analysis.py --input-dir .\basement\ --pattern "rec_sun_myhal_basement_speed_*.txt" --output-dir .\basement\analysis

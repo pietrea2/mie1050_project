@@ -1,0 +1,1 @@
+python terrain_analysis.py --input-dir .\carpet\ --pattern "rec_*_speed_*.txt" --output-dir .\carpet\analysis
