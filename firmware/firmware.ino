@@ -132,6 +132,17 @@ void loop(){
   if( use_remote_controller ){
     steer_servo.servo_obj.writeMicroseconds(cma_steer.new_ave);
     esc_servo.servo_obj.writeMicroseconds(cma_throttle.new_ave);
+    // throttle speeds:
+    /*
+    stop: 1397
+    1st speed: 1450 (0.347m/s) // 1475 (carpet, basement)
+    2nd speed: 1490 (0.670m/s)
+    3rd speed: 1520 (1.001m/s)
+    4th speed: 1540 (1.284m/s)
+    5th speed: 1585 (2.226m/s)
+    */
+//    if( esc_data.pw >= 1590 ) esc_servo.servo_obj.writeMicroseconds(1397);
+//    else esc_servo.servo_obj.writeMicroseconds(1585);
   }
   // Jetson
   else {
