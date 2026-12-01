@@ -16,7 +16,7 @@ bool print_quat = false;
 bool print_accel = true;
 bool print_gyro = true;
 bool print_magn = false;
-bool print_throttle = true;
+bool print_throttle = false;
 bool print_wheel = true;
 bool print_loop_time = false;
 
@@ -138,7 +138,7 @@ void loop(){
     // throttle speeds:
     /*
     stop: 1397
-    1st speed: 1450 (0.347m/s) // 1475 (carpet, basement)
+    1st speed: 1450 (0.347m/s) // 1475 (NEW, hallway, carpet, basement)
     2nd speed: 1490 (0.670m/s)
     3rd speed: 1520 (1.001m/s)
     4th speed: 1540 (1.284m/s)
