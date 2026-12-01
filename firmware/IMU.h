@@ -51,7 +51,7 @@ class IMU {
         int _i2c_clk_freq;
         
         // IMU Data
-        unsigned long _timestamp;
+        unsigned long _timestamp = 0;  // micros() timestamp of most recently acquired AGMT sample
         float _acc_x, _acc_y, _acc_z;  // milli g's
         float _gyr_x, _gyr_y, _gyr_z;  // degrees per second
         float _mag_x, _mag_y, _mag_z;  // micro teslas

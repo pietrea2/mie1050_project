@@ -62,7 +62,7 @@ void print_selected_data(
   bool print_accel, float *acc,
   bool print_gyro, float *gyr,
   bool print_magn, float *mag,
-  bool print_steer_throttle, int steer, int throttle,
+  bool print_throttle, int throttle,
   bool print_wheel, uint32_t wheel_count, float wheel_rpm, float wheel_speed, float wheel_dist,
   bool print_timestamp, unsigned long timestamp
 );

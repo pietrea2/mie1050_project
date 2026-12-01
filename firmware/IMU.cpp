@@ -130,27 +130,22 @@ void IMU::IMU_setup(){
     DEBUG_PRINTL(_my_ICM.statusString());
   }
 
-  /* Additional IMU setup for quaternion reading */
-  bool success = true;
-  success &= (_my_ICM.initializeDMP() == ICM_20948_Stat_Ok);
-  success &= (_my_ICM.enableDMPSensor(INV_ICM20948_SENSOR_ORIENTATION) == ICM_20948_Stat_Ok);
-  success &= (_my_ICM.setDMPODRrate(DMP_ODR_Reg_Quat9, 0) == ICM_20948_Stat_Ok);
-  success &= (_my_ICM.enableFIFO() == ICM_20948_Stat_Ok);
-  success &= (_my_ICM.enableDMP() == ICM_20948_Stat_Ok);
-  success &= (_my_ICM.resetDMP() == ICM_20948_Stat_Ok);
-  success &= (_my_ICM.resetFIFO() == ICM_20948_Stat_Ok);
-  if (success) DEBUG_PRINTL("f) DMP enabled! (IMU Quaternion Setup Successful)");
-  else{
-    DEBUG_PRINTL("Enable DMP failed! (IMU Quaternion Setup UN-successful)");
-    DEBUG_PRINTL("Please check that you have uncommented line 29 (#define ICM_20948_USE_DMP) in ICM_20948_C.h...");  
+  // Slip logging does not use quaternion orientation, so DMP/FIFO setup is omitted.
+  // Filtered-path accel/gyro ODR = 1125 Hz / (1 + sample-rate divider).
+  // Divider 4 gives 225 Hz, comfortably above our 50 Hz logging rate.
+  ICM_20948_smplrt_t mySmplrt;
+  mySmplrt.g = 4; // 1125 / (1 + 4) = 225 Hz
+  mySmplrt.a = 4; // 1125 / (1 + 4) = 225 Hz
+  ICM_20948_Status_e sampleRateStatus =
+      _my_ICM.setSampleRate((ICM_20948_Internal_Acc | ICM_20948_Internal_Gyr), mySmplrt);
+  if (sampleRateStatus != ICM_20948_Stat_Ok) {
+    DEBUG_PRINTL("Setting IMU sample rate returned: ");
+    DEBUG_PRINTL(_my_ICM.statusString());
   }
+
   Serial.println("IMU initialized and successfuly setup :)");
 
-  #ifdef ICM_20948_USE_DMP
-    Serial.println("DMP ENABLED");
-  #else
-    Serial.println("DMP NOT ENABLED");
-  #endif
+  Serial.println("DMP disabled (not needed for slip logging)");
 
 }
 
@@ -233,6 +228,8 @@ void IMU::IMU_read(){
     _mag_z = _my_ICM.magZ();
 
     _temp = _my_ICM.temp();
+
+    _timestamp = micros(); // time this fresh accelerometer/gyroscope sample was read
   }
 //  else Serial.printf("IMU Data not ready\n");
   

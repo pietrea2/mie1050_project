@@ -16,7 +16,7 @@ bool print_quat = false;
 bool print_accel = true;
 bool print_gyro = true;
 bool print_magn = false;
-bool print_steer_throttle = false;
+bool print_throttle = false;
 bool print_wheel = true;
 bool print_loop_time = false;
 
@@ -24,7 +24,7 @@ unsigned long loop_time = 0;
 unsigned long loop_start = 0;
 
 // 1. IMU vars
-uint8_t read_IMU = 2;
+uint8_t read_IMU = 1;  // Accel + Gyro only; quaternion/DMP not used
 IMU imu(D12, D11, IMU_I2C_CLK);
 
 // 2. Steering vars
@@ -39,14 +39,14 @@ servo_pins esc_servo { D2, D4, esc_servo_obj };
 float wheel_rpm = 0;
 float wheel_speed_mps = 0;                        // car speed in m/s (no direction)
 unsigned long wheel_last_ms = 0;
-const unsigned long WHEEL_RPM_PERIOD_MS = 500;   // how often RPM is recalculated
+const unsigned long WHEEL_RPM_PERIOD_MS = 10;    // refresh RPM/speed estimate at 100 Hz
 
 // 5. Print / debug vars
 // loop() runs ~1000x per second. Printing every pass floods the USB serial
 // port; once the PC can't keep up, every Serial.print() blocks and loop()
 // stalls, so the servos stop being updated. Print at a fixed rate instead.
 unsigned long print_last_ms = 0;
-const unsigned long PRINT_PERIOD_MS = 50;         // 20 lines per second
+const unsigned long PRINT_PERIOD_MS = 10;         // 100 Hz target
 
 // Heartbeat LED: keeps blinking as long as loop() is running.
 // If serial stops but the LED keeps blinking -> it's only the serial port.
@@ -106,6 +106,9 @@ void setup(){
   // 6. I2C (connection to Jetson) Setup
   if( !use_remote_controller ) jetson_I2C_setup();
   else Serial.printf("\n8. Remote Controller in Use, Skipping Jetson I2C Setup\n");
+
+  // CSV header for slip-data recordings (skip setup diagnostics above it).
+  Serial.println("timestamp_us,accel_x_g,accel_y_g,accel_z_g,gyro_x_dps,gyro_y_dps,gyro_z_dps,throttle_pwm_us,encoder_count,wheel_rpm,wheel_speed_mps");
 }
 
 
@@ -115,7 +118,7 @@ void loop(){
 
   // Read IMU
   imu.IMU_read();
-  imu.IMU_read_quaternion();
+  // Quaternion/DMP read intentionally disabled: slip logging uses accel + gyro only.
 
   // Wheel encoder: recompute RPM and speed at a fixed rate
   if( millis() - wheel_last_ms >= WHEEL_RPM_PERIOD_MS ){
@@ -135,7 +138,7 @@ void loop(){
     // throttle speeds:
     /*
     stop: 1397
-    1st speed: 1450 (0.347m/s) // 1475 (carpet, basement)
+    1st speed: 1450 (0.347m/s) // 1475 (NEW, hallway, carpet, basement)
     2nd speed: 1490 (0.670m/s)
     3rd speed: 1520 (1.001m/s)
     4th speed: 1540 (1.284m/s)
@@ -172,13 +175,13 @@ void loop(){
     float acc_data[] = { imu.get_acc_x()/1000.0, imu.get_acc_y()/1000.0, imu.get_acc_z()/1000.0 };
     float gyr_data[] = { imu.get_gyr_x(), imu.get_gyr_y(), imu.get_gyr_z() };
     float mag_data[] = { imu.get_mag_x(), imu.get_mag_y(), imu.get_mag_z() };
-    unsigned long timestamp = imu.get_timestamp();
+    unsigned long timestamp = imu.get_timestamp();  // timestamp of latest acquired IMU sample
 
     print_selected_data(print_quat, quat_data,
                         print_accel, acc_data,
                         print_gyro, gyr_data,
                         print_magn, mag_data,
-                        print_steer_throttle, cma_steer.new_ave, cma_throttle.new_ave,
+                        print_throttle, cma_throttle.new_ave,
                         print_wheel, wheelEncoderGetCount(), wheel_rpm, wheel_speed_mps, wheelEncoderGetDistance(),
                         print_timestamp, timestamp);
   }

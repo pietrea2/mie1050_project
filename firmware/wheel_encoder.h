@@ -36,8 +36,9 @@ float wheelEncoderGetRevolutions();
 // Distance travelled by the wheel in metres since setup/reset.
 float wheelEncoderGetDistance();
 
-// Wheel speed in RPM, computed from pulses since the last call to this
-// function. Call it periodically (e.g. every 100 ms) from loop().
+// Wheel speed in RPM, estimated from the time between encoder pulses.
+// Can be refreshed frequently (e.g. at the 50 Hz logging rate). Returns zero
+// after no pulse has arrived for several expected pulse periods.
 float wheelEncoderGetRPM();
 
 // Convert a wheel RPM (from wheelEncoderGetRPM) into car speed in m/s,

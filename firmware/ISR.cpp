@@ -123,7 +123,7 @@ void print_selected_data(
   bool print_accel, float *acc,
   bool print_gyro, float *gyr,
   bool print_magn, float *mag,
-  bool print_steer_throttle, int steer, int throttle,
+  bool print_throttle, int throttle,
   bool print_wheel, uint32_t wheel_count, float wheel_rpm, float wheel_speed, float wheel_dist,
   bool print_timestamp, unsigned long timestamp
 )
@@ -149,13 +149,12 @@ void print_selected_data(
   if (print_gyro)  for (int i = 0; i < 3; i++) { SEP(); APPEND("%.6f", gyr[i]); }
   if (print_magn)  for (int i = 0; i < 3; i++) { SEP(); APPEND("%.6f", mag[i]); }
 
-  if (print_steer_throttle) { SEP(); APPEND("%d, %d", steer, throttle); }
+  if (print_throttle) { SEP(); APPEND("%d", throttle); }
 
   // Wheel Encoder: count, RPM, speed (m/s), distance (m)
   if (print_wheel) {
     SEP();
-    //APPEND("%lu pulse count, %.2f rpm, %.3f m/s, %.4f distance", (unsigned long)wheel_count, wheel_rpm, wheel_speed, wheel_dist);
-    APPEND("%.2f rpm, %.3f m/s", wheel_rpm, wheel_speed);
+    APPEND("%lu, %.2f, %.3f", (unsigned long)wheel_count, wheel_rpm, wheel_speed);
   }
 
   #undef SEP
